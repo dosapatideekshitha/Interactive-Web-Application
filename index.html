@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive Web App — Task 6</title>
+  <style>
+    :root{
+      --bg: #f7f7fb; --card:#ffffff; --text:#0f1724; --muted:#6b7280; --accent:#2563eb;
+    }
+    [data-theme="dark"]{ --bg:#0b1220; --card:#071028; --text:#e6eef8; --muted:#9aa8bf; --accent:#60a5fa; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:var(--bg);color:var(--text);line-height:1.4}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px;display:grid;grid-template-columns:1fr 420px;gap:20px}
+    header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+    h1{margin:0;font-size:20px}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+
+    /* form */
+    form .row{display:flex;gap:8px;margin-bottom:10px}
+    input[type=text],textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;background:transparent}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* todo list */
+    .todo-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+    .todo-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;border:1px dashed rgba(0,0,0,0.06);cursor:grab}
+    .todo-item.dragging{opacity:0.6}
+    .todo-item .title{flex:1}
+    .small{font-size:13px}
+
+    
+    .right{display:flex;flex-direction:column;gap:16px}
+    canvas{width:100%;height:160px;border-radius:8px;background:transparent}
+
+    footer{grid-column:1/-1;text-align:center;color:var(--muted);margin-top:12px}
+
+    @media (max-width:980px){.wrap{grid-template-columns:1fr;}.right{order:2}}
+  </style>
+</head>
+<body data-theme="light">
+  <div class="wrap">
+    <header>
+      <h1>Interactive Web App — Task 6</h1>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="themeToggle" class="btn">Toggle Theme</button>
+        <button id="resetBtn" class="btn" style="background:#10b981">Reset Demo</button>
+      </div>
+    </header>
+
+    
+    <main>
+      <section class="card" aria-labelledby="formTitle">
+        <h2 id="formTitle">User Input Form & Live Preview</h2>
+        <p class="muted">Fill the form — preview updates instantly.</p>
+        <form id="userForm">
+          <div class="row">
+            <div style="flex:1">
+              <label for="name">Name</label>
+              <input id="name" type="text" placeholder="Your name" required>
+            </div>
+            <div style="width:120px">
+              <label for="age">Age</label>
+              <input id="age" type="text" placeholder="e.g. 22" inputmode="numeric">
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px">
+            <label for="bio">Short bio (max 120 chars)</label>
+            <textarea id="bio" rows="3" maxlength="120" placeholder="Tell us a bit about yourself"></textarea>
+            <div style="display:flex;justify-content:space-between;margin-top:6px">
+              <div class="muted small">Tip: keep it short and friendly.</div>
+              <div id="charCount" class="muted small">120 chars left</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center">
+            <label style="margin:0"><input id="subscribe" type="checkbox"> Subscribe to updates</label>
+            <button class="btn" type="submit">Save</button>
+          </div>
+        </form>
+
+        <hr style="margin:14px 0;border:0;border-top:1px solid rgba(0,0,0,0.05)">
+
+        <h3>Live Preview</h3>
+        <div id="preview" style="padding:10px;border-radius:10px;border:1px solid rgba(0,0,0,0.04);background:linear-gradient(180deg,rgba(0,0,0,0.01),transparent)">
+          <strong id="pvName">—</strong> <span id="pvAge" class="muted small"></span>
+          <p id="pvBio" class="muted" style="margin-top:8px">Your bio will appear here</p>
+          <div id="pvSub" class="muted small" style="margin-top:6px">Not subscribed</div>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:14px">
+        <h2>Interactive Todo List</h2>
+        <p class="muted">Add tasks, mark done, drag to reorder.</p>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="taskInput" type="text" placeholder="New task...">
+          <button id="addTask" class="btn">Add</button>
+        </div>
+
+        <ul id="todo" class="todo-list" style="margin-top:12px"></ul>
+      </section>
+    </main>
+
+    
+    <aside class="right">
+      <div class="card">
+        <h3>Live Data Feed</h3>
+        <p class="muted small">Simulated sensor values updating every second.</p>
+        <canvas id="chart" width="400" height="160"></canvas>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <div class="muted small" id="currentVal">Current: —</div>
+          <div style="display:flex;gap:8px">
+            <button id="pauseBtn" class="btn">Pause</button>
+            <button id="clearBtn" class="btn" style="background:#ef4444">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Shortcuts & Hints</h3>
+        <ul style="margin:0;padding-left:18px;color:var(--muted)">
+          <li>Use the form to update the preview live.</li>
+          <li>Add tasks and drag them to reorder.</li>
+          <li>Live feed updates every 1s — try Pause/Clear.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <footer>Built with plain HTML/CSS/JS • Try resizing the window to see responsiveness</footer>
+  </div>
+
+  <script>
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', ()=>{
+      const b = document.body;
+      b.dataset.theme = b.dataset.theme === 'dark' ? 'light':'dark';
+    });
+
+    // Form live preview
+    const nameEl = document.getElementById('name');
+    const ageEl = document.getElementById('age');
+    const bioEl = document.getElementById('bio');
+    const subEl = document.getElementById('subscribe');
+    const charCount = document.getElementById('charCount');
+
+    function updatePreview(){
+      document.getElementById('pvName').textContent = nameEl.value || '—';
+      document.getElementById('pvAge').textContent = ageEl.value ? `• ${ageEl.value} yrs` : '';
+      document.getElementById('pvBio').textContent = bioEl.value || 'Your bio will appear here';
+      document.getElementById('pvSub').textContent = subEl.checked ? 'Subscribed ✅' : 'Not subscribed';
+      charCount.textContent = `${120 - bioEl.value.length} chars left`;
+    }
+    [nameEl,ageEl,bioEl,subEl].forEach(el=>el.addEventListener('input', updatePreview));
+    document.getElementById('userForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      alert('Form saved — check the preview.');
+    });
+
+    // Todo list logic (with inline edit + drag)
+    const todo = document.getElementById('todo');
+    const taskInput = document.getElementById('taskInput');
+    const addTaskBtn = document.getElementById('addTask');
+
+    let dragSrc = null;
+
+    function createTodoItem(text){
+      const li = document.createElement('li');
+      li.className = 'todo-item';
+      li.draggable = true;
+
+      const chk = document.createElement('input'); chk.type='checkbox';
+      const title = document.createElement('div'); title.className='title'; title.textContent = text;
+      const editBtn = document.createElement('button'); editBtn.textContent='✏️'; editBtn.className='small';
+      const delBtn = document.createElement('button'); delBtn.textContent='🗑️'; delBtn.className='small';
+
+      li.appendChild(chk); li.appendChild(title); li.appendChild(editBtn); li.appendChild(delBtn);
+
+      // events
+      chk.addEventListener('change', ()=>{
+        title.style.textDecoration = chk.checked ? 'line-through':'none';
+      });
+      delBtn.addEventListener('click', ()=>li.remove());
+      editBtn.addEventListener('click', ()=>{
+        const newText = prompt('Edit task', title.textContent);
+        if(newText!==null) title.textContent = newText;
+      });
+
+      // drag handlers
+      li.addEventListener('dragstart', (e)=>{dragSrc = li; li.classList.add('dragging');});
+      li.addEventListener('dragend', ()=>{dragSrc=null; li.classList.remove('dragging');});
+      li.addEventListener('dragover', (e)=>{e.preventDefault();});
+      li.addEventListener('drop', ()=>{
+        if(dragSrc && dragSrc!==li){
+          todo.insertBefore(dragSrc, li.nextSibling);
+        }
+      });
+
+      return li;
+    }
+
+    addTaskBtn.addEventListener('click', ()=>{
+      const val = taskInput.value.trim();
+      if(!val) return taskInput.focus();
+      todo.prepend(createTodoItem(val));
+      taskInput.value = '';
+    });
+    taskInput.addEventListener('keydown', e=>{if(e.key==='Enter'){addTaskBtn.click();}});
+
+    // Live data feed with simple canvas chart
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+    let values = [];
+    let running = true;
+    const currentVal = document.getElementById('currentVal');
+
+    function pushValue(){
+      const v = Math.round(20 + Math.random()*80);
+      values.push(v);
+      if(values.length>40) values.shift();
+      currentVal.textContent = 'Current: ' + v;
+      drawChart();
+    }
+    let timer = setInterval(()=>{ if(running) pushValue(); },1000);
+
+    document.getElementById('pauseBtn').addEventListener('click', ()=>{running = !running; document.getElementById('pauseBtn').textContent = running ? 'Pause' : 'Resume'});
+    document.getElementById('clearBtn').addEventListener('click', ()=>{values=[]; drawChart(); currentVal.textContent='Current: —';});
+
+    function drawChart(){
+      const w = canvas.width = canvas.clientWidth * devicePixelRatio;
+      const h = canvas.height = canvas.clientHeight * devicePixelRatio;
+      ctx.clearRect(0,0,w,h);
+      if(values.length===0) return;
+      // compute scale
+      const max = Math.max(...values); const min = Math.min(...values);
+      const pad = 12 * devicePixelRatio;
+      ctx.beginPath();
+      values.forEach((v,i)=>{
+        const x = pad + (i/(values.length-1))*(w-2*pad);
+        const y = pad + ((max - v)/(max - min || 1))*(h-2*pad);
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.lineWidth = 3*devicePixelRatio; ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent') || '#2563eb';
+      ctx.stroke();
+      // fill
+      ctx.lineTo(w-pad,h-pad); ctx.lineTo(pad,h-pad); ctx.closePath();
+      ctx.globalAlpha = 0.08; ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--accent') || '#2563eb'; ctx.fill(); ctx.globalAlpha = 1;
+    }
+
+    // Reset demo
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      nameEl.value = '';
+      ageEl.value = '';
+      bioEl.value = '';
+      subEl.checked = false;
+      todo.innerHTML = '';
+      values = [];
+      drawChart();
+      updatePreview();
+    });
+
+    
+    nameEl.value = 'Alex'; ageEl.value = '25'; bioEl.value='I love building interactive things.'; subEl.checked=true; updatePreview();
+    ['Buy groceries','Finish project report','Practice JS'].forEach(t=>todo.appendChild(createTodoItem(t)));
+    for(let i=0;i<12;i++) pushValue();
+
+    
+    new ResizeObserver(()=>drawChart()).observe(canvas);
+  </script>
+</body>
+</html>
